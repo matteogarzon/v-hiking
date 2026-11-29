@@ -1,15 +1,14 @@
 from hiking.items import TrailItem
-from hiking.spiders.base import BaseTrailSpider
 import scrapy
 from scrapy.loader import ItemLoader
 
 # Spider: class that says where to start and how to parse each response
-class TrailsSpider(scrapy.Spider):
+class MySwitzerlandSpider(scrapy.Spider):
     """Crawl the trail search results on myswitzerland.com and extract each trail's details.
     In myswitzerland.com, the search results are paginated, and each trail has a detail page 
     with a table of properties (start, end, difficulty, fitness, etc.) and a description."""
     
-    name = "trails"
+    name = "myswitzerland" 
     allowed_domains = ["www.myswitzerland.com"] # stops the crawl from leaving the website 
     start_urls = ["https://www.myswitzerland.com/en-ch/experiences/summer-autumn/hiking/hiking-search/"]
 
