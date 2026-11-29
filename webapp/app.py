@@ -3,35 +3,42 @@ from pathlib import Path
 
 from flask import Flask, render_template, request
 
+try:
+    from webapp.recommender import TrailRecommender, to_number
+except ImportError:
+    from recommender import TrailRecommender, to_number
+
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SORTABLE = ["name", "source", "difficulty", "length_km", "elevation_gain_m", "rating"]
 NUMERIC = {"length_km", "elevation_gain_m", "rating"}
 PER_PAGE = 50
 
 app = Flask(__name__)
+_CACHE = {"sig": None, "trails": [], "recommender": None}
 
-def load_trails():
-    """Read every data/<spider>.jsonl file into one list of dicts."""
+def get_data():
+    """Load data/*.jsonl and build the recommender, cached by file mtimes."""
+    paths = sorted(DATA_DIR.glob("*.jsonl"))
+    sig = tuple((str(p), p.stat().st_mtime_ns) for p in paths)
+    if _CACHE["sig"] == sig and _CACHE["recommender"] is not None:
+        return _CACHE["trails"], _CACHE["recommender"]
+
     trails = []
-    for path in sorted(DATA_DIR.glob("*.jsonl")):
+    for path in paths:
         with path.open(encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line:
                     trails.append(json.loads(line))
 
-    return trails
-
-def to_number(value):
-    """Spiders may store numbers as strings; convert for sorting (None if impossible)."""
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return None
+    recommender = TrailRecommender(trails)
+    _CACHE.update({"sig": sig, "trails": trails, "recommender": recommender})
+    return trails, recommender
 
 @app.route("/")
 def index(): 
-    trails = load_trails()
+    all_trails, recommender = get_data()
+    trails = all_trails
 
     # read the filters from the URL (?q=...&source=...&difficulty=...)
     q = request.args.get("q", "").strip().lower()
@@ -43,6 +50,7 @@ def index():
     sort = request.args.get("sort", "name")
     order = request.args.get("order", "asc")
     page = request.args.get("page", 1, type=int)
+    similar = request.args.get("similar", "").strip()
 
     # We could hard-code the values ["Komoot", "myswitzerland", ...] but this is more mantainable
     sources = sorted({t.get("source") for t in trails if t.get("source")})
@@ -90,14 +98,32 @@ def index():
     total = len(trails)
     pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
     page = min(max(page, 1), pages)
-    trails = trails[(page - 1) * PER_PAGE : page * PER_PAGE]
+    page_trails = trails[(page - 1) * PER_PAGE : page * PER_PAGE]
+
+    # ---- automatic recommendations (Content-Based Filtering) ----
+    recommendations = []
+    rec_anchor = None
+    has_query = bool(q or source or difficulty or min_len is not None or max_len is not None)
+
+    if similar and similar in recommender.url_to_idx:
+        rec_anchor = all_trails[recommender.url_to_idx[similar]]
+        recommendations = recommender.recommend(similar, top_k=5)
+    elif has_query and trails:
+        rec_anchor = page_trails[0]
+        visible_urls = {t.get("url") for t in page_trails if t.get("url")}
+        recommendations = recommender.recommend(
+            rec_anchor.get("url"), exclude_urls=visible_urls, top_k=5
+        )
+        if not recommendations:
+            recommendations = recommender.recommend(rec_anchor.get("url"), top_k=5)
 
     return render_template(
         "results.html",
-        trails=trails, total=total, page=page, pages=pages,
+        trails=page_trails, total=total, page=page, pages=pages,
         sources=sources, q=q, source=source, difficulty=difficulty,
         min_len=min_len, max_len=max_len,
-        sort=sort, order=order,
+        sort=sort, order=order, similar=similar,
+        rec_anchor=rec_anchor, recommendations=recommendations,
     )
 
 if __name__ == "__main__":

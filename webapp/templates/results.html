@@ -16,6 +16,14 @@
     .badge { padding: .1rem .5rem; border-radius: 1rem; font-size: .8rem; }
     .easy { background: #d8f5d8; } .medium { background: #fff1c2; } .hard { background: #ffd6d6; }
     .pager { margin-top: 1rem; display: flex; gap: 1rem; }
+    .recs { background: #f8f9fb; border: 1px solid #e1e4e8; border-radius: 8px; padding: .9rem 1rem; margin: 1rem 0; }
+    .recs h2 { font-size: 1rem; margin: 0 0 .25rem; }
+    .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .6rem; margin-top: .6rem; }
+    .rec-card { background: #fff; border: 1px solid #e1e4e8; border-radius: 6px; padding: .6rem .75rem; font-size: .85rem; }
+    .rec-card a { font-weight: 600; text-decoration: none; color: #0b57d0; }
+    .rec-card a:hover { text-decoration: underline; }
+    .btn-sim { font-size: .78rem; color: #0b57d0; text-decoration: none; white-space: nowrap; }
+    .btn-sim:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -48,6 +56,35 @@
 
   <p class="muted">{{ total }} trails found</p>
 
+  {% if recommendations and rec_anchor %}
+  <section class="recs">
+    <h2>
+      Recommended similar trails
+      {% if similar %}
+        <a class="btn-sim" href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page) }}">(clear)</a>
+      {% endif %}
+    </h2>
+    <div class="muted">
+      Based on <strong>{{ rec_anchor.name or "(unnamed)" }}</strong> (TF-IDF cosine similarity on route/description + difficulty, length &amp; ascent)
+    </div>
+    <div class="rec-grid">
+      {% for rec in recommendations %}
+        {% set rt = rec.trail %}
+        <div class="rec-card">
+          <div><a href="{{ rt.url }}" target="_blank" rel="noopener">{{ rt.name or "(unnamed)" }}</a></div>
+          <div class="muted">
+            {% if rt.difficulty %}<span class="badge {{ rt.difficulty }}">{{ rt.difficulty }}</span>{% endif %}
+            {{ rt.length_km ~ " km" if rt.length_km else "" }}
+            {{ "· +" ~ rt.elevation_gain_m ~ " m" if rt.elevation_gain_m else "" }}
+            · {{ rt.source }}
+          </div>
+          <div class="muted" style="margin-top:.25rem">{{ rec.reason }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   {# header that toggles sorting when clicked #}
   {% macro sort_th(field, label, cls="") %}
     {% set new_order = "desc" if sort == field and order == "asc" else "asc" %}
@@ -70,6 +107,7 @@
         {{ sort_th("rating", "Rating", "num") }}
         {{ sort_th("source", "Source") }}
         <th>Description</th>
+        <th></th>
       </tr>
     </thead>
     <tbody>
@@ -91,9 +129,10 @@
         <td class="num">{{ "★ " ~ t.rating if t.rating else "–" }}</td>
         <td>{{ t.source }}</td>
         <td>{{ (t.description or "") | truncate(140) }}</td>
+        <td><a class="btn-sim" href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page, similar=t.url) }}">Similar</a></td>
       </tr>
       {% else %}
-      <tr><td colspan="9">No trails match. Did you run the spiders?</td></tr>
+      <tr><td colspan="10">No trails match. Did you run the spiders?</td></tr>
       {% endfor %}
     </tbody>
   </table>
