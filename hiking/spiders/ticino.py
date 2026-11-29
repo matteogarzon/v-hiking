@@ -129,4 +129,9 @@ class TicinoSpider(scrapy.Spider):
             if end_point:
                 loader.add_value("end", strip_html(end_point))
 
+            # Fitness level (stamina)
+            stamina_text = (item.get("ratingInfo") or {}).get("staminaInfo" or {}).get("texts" or {}).get("long")
+            if stamina_text:
+                loader.add_value("fitness", strip_html(stamina_text))
+
             yield loader.load_item()
