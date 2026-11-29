@@ -1,0 +1,19 @@
+# robots.txt
+# Mon, 19 Mar 2018 14:43:00 +0000
+
+# Exclude Files From All Robots:
+
+User-agent: *
+Disallow: /docroot/css/
+Disallow: /docroot/custom/
+Disallow: /docroot/js/
+Disallow: /docroot/site-ticino/
+Disallow: /.resources/ticinowebsite-templating-light/webresources/
+
+
+
+# Optional sitemap URL:
+Sitemap: https://www.ticino.ch/sitemap.xml
+
+
+# End robots.txt file
