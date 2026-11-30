@@ -55,7 +55,12 @@ class TicinoSpider(SitemapSpider):
         loader.add_value("url", response.url)
         loader.add_value("source", self.name)
         loader.add_value("name", ld.get("name") or response.css("h1::text").get())
-        loader.add_value("description", ld.get("description"))
+        # Short teaser from the JSON-LD + the full text that follows the figures block
+        long_text = response.xpath(
+            "//div[contains(@class,'oax_marg_top_22')]"
+            "[preceding-sibling::div[1][.//span[normalize-space()='Ascent']]]"
+        ).xpath("normalize-space()").get()
+        loader.add_value("description", [ld.get("description"), long_text])
         loader.add_value("difficulty", t_grade)              # T1..T6, mapped in the pipeline
         if distance_m is not None:
             loader.add_value("length_km", round(float(distance_m) / 1000, 2))
@@ -64,10 +69,15 @@ class TicinoSpider(SitemapSpider):
         if features.get("duration") is not None:
             h, m = divmod(int(features["duration"]), 60)
             loader.add_value("duration", f"{h}h{m:02d}")
-        if places:
-            loader.add_value("start", places[0])
-            loader.add_value("end", places[0] if features.get("Round trip") else places[-1])
-            loader.add_value("via", places[1:-1])
+        # Start/end: names like "Alpe Foppa – Piano di Mora – Rivera" list the stops in order;
+        # the JSON-LD place list is not always in route order, so use it only as a fallback.
+        stops = [re.sub(r"\s*\([^)]*\)$", "", s).strip() for s in (ld.get("name") or "").split(" – ") if s.strip()]
+        if len(stops) < 2:
+            stops = places
+        if stops:
+            loader.add_value("start", stops[0])
+            loader.add_value("end", stops[0] if features.get("Round trip") else stops[-1])
+            loader.add_value("via", stops[1:-1])
         yield loader.load_item()
 
     @staticmethod
