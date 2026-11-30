@@ -36,7 +36,11 @@ class KomootSpider(CrawlSpider):
         """Follow a link only if the page it was found on is in Switzerland
         (or has no breadcrumb at all, e.g. a general guide page)."""
         crumbs = self.breadcrumb(response)
-        return request if not crumbs or "Switzerland" in crumbs else None
+        if crumbs and "Switzerland" not in crumbs:
+            return None
+        if "/smarttour/" in request.url:
+            return request.replace(priority=10)  # tours before more guide pages
+        return request
 
     def parse_trail(self, response):
         if "Switzerland" not in self.breadcrumb(response):
