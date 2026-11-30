@@ -95,10 +95,17 @@ class TrailRecommender:
 
     @staticmethod
     def _extract_attrs(trail):
+        """Structured attributes; length and ascent on a log scale, because their values span
+        three orders of magnitude (1 km walks vs 600+ km multi-day routes) and min-max scaling
+        on raw values would make all ordinary hikes look identical."""
         diff = DIFFICULTY_SCORE.get((trail.get("difficulty") or "").lower())
         length = to_number(trail.get("length_km"))
         ascent = to_number(trail.get("elevation_gain_m"))
-        return (diff, length, ascent)
+        return (
+            diff,
+            math.log1p(length) if length is not None else None,
+            math.log1p(ascent) if ascent is not None else None,
+        )
 
     @staticmethod
     def _compute_ranges(raw_attrs):
