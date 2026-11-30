@@ -19,18 +19,28 @@ class KomootSpider(CrawlSpider):
     start_urls = ["https://www.komoot.com/guide/525/hiking-in-switzerland"]
 
     rules = (
-        # Tour pages -> parse. follow=True so "similar tours" on each tour page are discovered too.
-        # need to test with follow=False: smarttours with True may leave Switzterland
-        Rule(LinkExtractor(allow=r"/smarttour/[\w-]+/[\w-]+$"), callback="parse_trail", follow=True),
-        # Other hiking guides (regions, "easy hikes", "waterfall hikes", ...) -> just follow.
-        Rule(LinkExtractor(allow=r"/guide/\d+/[\w-]*hik[\w-]*$"), follow=True),
+    # Tour pages -> parse. follow=True so "similar tours" on each tour page are discovered too;
+    # only_from_swiss_pages drops links found on pages outside Switzerland (Italy, Austria, ...).
+    Rule(LinkExtractor(allow=r"/smarttour/[\w-]+/[\w-]+$"), callback="parse_trail",
+         follow=True, process_request="only_from_swiss_pages"),
+    # Other hiking guides (regions, "easy hikes", "waterfall hikes", ...) -> just follow.
+    Rule(LinkExtractor(allow=r"/guide/\d+/[\w-]*hik[\w-]*$"),
+         follow=True, process_request="only_from_swiss_pages"),
     )
 
     custom_settings = {
         "DOWNLOAD_DELAY": 2,          # komoot pages are big (~3 MB); be gentle
     }
 
+    def only_from_swiss_pages(self, request, response):
+        """Follow a link only if the page it was found on is in Switzerland
+        (or has no breadcrumb at all, e.g. a general guide page)."""
+        crumbs = self.breadcrumb(response)
+        return request if not crumbs or "Switzerland" in crumbs else None
+
     def parse_trail(self, response):
+        if "Switzerland" not in self.breadcrumb(response):
+            return  # tour outside Switzerland (breadcrumb: Hiking trails > Italy > ...)
         trip = self.get_trip_jsonld(response)
         if trip is None:
             return
@@ -66,6 +76,20 @@ class KomootSpider(CrawlSpider):
         yield loader.load_item()
 
     # ---------- helpers ----------
+
+    @staticmethod
+    def breadcrumb(response):
+        """Names in the page's schema.org BreadcrumbList, e.g.
+        ["Hiking trails & Routes", "Switzerland", "Eastern Switzerland", ...]."""
+        for raw in response.xpath('//script[@type="application/ld+json"]/text()').getall():
+            try:
+                data = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            for d in (data if isinstance(data, list) else data.get("@graph", [data])):
+                if isinstance(d, dict) and d.get("@type") == "BreadcrumbList":
+                    return [el.get("name") for el in d.get("itemListElement", []) if el.get("name")]
+        return []
 
     @staticmethod
     def get_trip_jsonld(response):
