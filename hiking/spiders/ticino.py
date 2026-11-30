@@ -60,7 +60,7 @@ class TicinoSpider(SitemapSpider):
             "//div[contains(@class,'oax_marg_top_22')]"
             "[preceding-sibling::div[1][.//span[normalize-space()='Ascent']]]"
         ).xpath("normalize-space()").get()
-        loader.add_value("description", [ld.get("description"), long_text])
+        loader.add_value("description", [d for d in (ld.get("description"), long_text) if d])
         loader.add_value("difficulty", t_grade)              # T1..T6, mapped in the pipeline
         if distance_m is not None:
             loader.add_value("length_km", round(float(distance_m) / 1000, 2))
