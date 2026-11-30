@@ -63,8 +63,12 @@ class TrailRecommender:
         # --- Offline Indexing: Tokenize -> TF -> IDF -> Inverted Index ---
         doc_tfs = []
         df = Counter()
+        self.surface_forms = defaultdict(Counter)  # stem -> original words, to show readable keywords
         for t in trails:
             text = " ".join(str(t.get(k) or "") for k in TEXT_FIELDS)
+            for tok in TOKEN_RE.findall(text.lower()):
+                if tok not in STOPWORDS:
+                    self.surface_forms[stem(tok)][tok] += 1
             counts = Counter(preprocess(text))
             doc_tfs.append(counts)
             df.update(counts.keys())
@@ -141,6 +145,11 @@ class TrailRecommender:
             return None
         return sum(sims) / len(sims)
 
+    def _display(self, term):
+        """Most frequent original word for a stem (e.g. "hik" -> "hiking")."""
+        forms = self.surface_forms.get(term)
+        return forms.most_common(1)[0][0] if forms else term
+
     def _build_reason(self, anchor, candidate, top_terms):
         parts = []
         if top_terms:
@@ -198,7 +207,7 @@ class TrailRecommender:
 
             if score > 0:
                 contribs = sorted(term_contribs.get(j, ()), reverse=True)
-                top_terms = [term for _, term in contribs[:3]]
+                top_terms = [self._display(term) for _, term in contribs[:3]]
                 scored.append((score, j, top_terms))
 
         scored.sort(key=lambda x: x[0], reverse=True)
