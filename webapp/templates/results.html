@@ -24,6 +24,10 @@
     .rec-card a:hover { text-decoration: underline; }
     .btn-sim { font-size: .78rem; color: #0b57d0; text-decoration: none; white-space: nowrap; }
     .btn-sim:hover { text-decoration: underline; }
+    .view-toggle { margin: .25rem 0 1rem; font-size: .9rem; }
+    .view-toggle a, .view-toggle strong { margin-right: .75rem; }
+    details.topic { border: 1px solid #e1e4e8; border-radius: 8px; margin: .6rem 0; padding: .4rem .8rem; }
+    details.topic summary { cursor: pointer; padding: .3rem 0; font-size: 1rem; }
   </style>
 </head>
 <body>
@@ -50,18 +54,31 @@
       <input type="number" name="max_len" min="0" step="0.1" placeholder="max" style="width:5rem"
              value="{{ '%g' % max_len if max_len is not none }}">
     </label>
+    <input type="hidden" name="view" value="{{ view }}">
     <button>Search</button>
     <a href="{{ url_for('index') }}">Reset</a>
   </form>
 
   <p class="muted">{{ total }} trails found</p>
 
+  {# ---------- switch between the plain table and the topic clusters ---------- #}
+  <div class="view-toggle">
+    View:
+    {% if view == "topics" %}
+      <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, view='table') }}">Table</a>
+      <strong>Grouped by topic</strong>
+    {% else %}
+      <strong>Table</strong>
+      <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, view='topics') }}">Group by topic</a>
+    {% endif %}
+  </div>
+
   {% if recommendations and rec_anchor %}
   <section class="recs">
     <h2>
       Recommended similar trails
       {% if similar %}
-        <a class="btn-sim" href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page) }}">(clear)</a>
+        <a class="btn-sim" href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page, view=view) }}">(clear)</a>
       {% endif %}
     </h2>
     <div class="muted">
@@ -89,12 +106,14 @@
   {% macro sort_th(field, label, cls="") %}
     {% set new_order = "desc" if sort == field and order == "asc" else "asc" %}
     <th class="{{ cls }}">
-      <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=field, order=new_order) }}">
+      <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=field, order=new_order, view=view) }}">
         {{ label }}{% if sort == field %} {{ "▲" if order == "asc" else "▼" }}{% endif %}
       </a>
     </th>
   {% endmacro %}
 
+  {# one results table; used once in table view and once per topic in topic view #}
+  {% macro trail_table(rows) %}
   <table>
     <thead>
       <tr>
@@ -111,7 +130,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for t in trails %}
+      {% for t in rows %}
       <tr>
         <td><a href="{{ t.url }}" target="_blank" rel="noopener">{{ t.name or "(unnamed)" }}</a></td>
         <td>
@@ -129,25 +148,39 @@
         <td class="num">{{ "★ " ~ t.rating if t.rating else "–" }}</td>
         <td>{{ t.source }}</td>
         <td>{{ (t.description or "") | truncate(140) }}</td>
-        <td><a class="btn-sim" href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page, similar=t.url) }}">Similar</a></td>
+        <td><a class="btn-sim" href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page, similar=t.url, view=view) }}">Similar</a></td>
       </tr>
       {% else %}
       <tr><td colspan="10">No trails match. Did you run the spiders?</td></tr>
       {% endfor %}
     </tbody>
   </table>
+  {% endmacro %}
+
+  {% if view == "topics" and topics %}
+    {# ---------- results clustering: one expandable block per topic, largest first ---------- #}
+    {% for topic in topics %}
+    <details class="topic" {% if loop.first %}open{% endif %}>
+      <summary><strong>{{ topic.label }}</strong> <span class="muted">— {{ topic.trails | length }} trails</span></summary>
+      {{ trail_table(topic.trails) }}
+    </details>
+    {% endfor %}
+  {% else %}
+    {% if view == "topics" %}<p class="muted">Too few results to group into topics.</p>{% endif %}
+    {{ trail_table(trails) }}
 
   {# ---------- pagination ---------- #}
   {% if pages > 1 %}
   <div class="pager">
     {% if page > 1 %}
-      <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page-1) }}">← Prev</a>
+      <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page-1, view=view) }}">← Prev</a>
     {% endif %}
     <span>Page {{ page }} / {{ pages }}</span>
     {% if page < pages %}
-      <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page+1) }}">Next →</a>
+      <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort=sort, order=order, page=page+1, view=view) }}">Next →</a>
     {% endif %}
   </div>
+  {% endif %}
   {% endif %}
 </body>
 </html>

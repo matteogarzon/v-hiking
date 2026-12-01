@@ -5,8 +5,10 @@ from flask import Flask, render_template, request
 
 try:
     from webapp.recommender import TrailRecommender, to_number
+    from webapp.clustering import cluster_results
 except ImportError:
     from recommender import TrailRecommender, to_number
+    from clustering import cluster_results
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SORTABLE = ["name", "source", "difficulty", "length_km", "elevation_gain_m", "rating"]
@@ -51,6 +53,9 @@ def index():
     order = request.args.get("order", "asc")
     page = request.args.get("page", 1, type=int)
     similar = request.args.get("similar", "").strip()
+    view = request.args.get("view", "table")
+    if view not in ("table", "topics"):
+        view = "table"
 
     # We could hard-code the values ["Komoot", "myswitzerland", ...] but this is more mantainable
     sources = sorted({t.get("source") for t in trails if t.get("source")})
@@ -94,6 +99,9 @@ def index():
     with_value.sort(key=value, reverse=(order == "desc"))
     trails = with_value + without
 
+    # ---- results clustering (all filtered results, not just one page) ----
+    topics = cluster_results(trails, recommender) if view == "topics" else []
+
     # ---- paginate ----
     total = len(trails)
     pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
@@ -124,6 +132,7 @@ def index():
         min_len=min_len, max_len=max_len,
         sort=sort, order=order, similar=similar,
         rec_anchor=rec_anchor, recommendations=recommendations,
+        view=view, topics=topics,
     )
 
 if __name__ == "__main__":
