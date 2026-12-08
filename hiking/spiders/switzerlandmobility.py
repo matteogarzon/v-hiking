@@ -9,7 +9,7 @@ class SwitzerlandMobility(BaseTrailSpider):
     name = "switzerlandmobility"
     allowed_domains = ["schweizmobil.ch"]
     API = "https://schweizmobil.ch/api/4/routes/hike/{category}?lang=en"
-
+    PAGE = "https://schweizmobil.ch/en/hiking-in-switzerland/route-{number}"  # public page of a route
     #  replacement for start_urls and start_requests() since we want to build the URLs ourselves
     async def start(self):
         for category in ["national", "regional", "local"]:
@@ -19,7 +19,7 @@ class SwitzerlandMobility(BaseTrailSpider):
     def parse(self, response):
         for route in response.json():               # a list of route dicts
             loader = ItemLoader(item=TrailItem())   # no response=, because there is no HTML to select from
-            loader.add_value("url", f"{response.url}#route-{route['routeNumber']}")
+            loader.add_value("url", self.PAGE.format(number=route["routeNumber"]))
             loader.add_value("source", self.name)
             loader.add_value("name", route.get("title"))
             loader.add_value("start", route.get("start"))
