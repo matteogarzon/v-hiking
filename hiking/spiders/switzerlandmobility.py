@@ -2,10 +2,9 @@ import scrapy
 from scrapy.loader import ItemLoader
 
 from hiking.items import TrailItem
-from hiking.spiders.base import BaseTrailSpider
 
 # plain JSON spider
-class SwitzerlandMobility(BaseTrailSpider):
+class SwitzerlandMobility(scrapy.Spider):
     name = "switzerlandmobility"
     allowed_domains = ["schweizmobil.ch"]
     API = "https://schweizmobil.ch/api/4/routes/hike/{category}?lang=en"
