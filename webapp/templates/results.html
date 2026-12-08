@@ -59,7 +59,13 @@
     <a href="{{ url_for('index') }}">Reset</a>
   </form>
 
-  <p class="muted">{{ total }} trails found</p>
+  <p class="muted">{{ total }} trails found
+    {% if q and sort == "relevance" %}
+      · ranked by relevance (TF-IDF cosine)
+    {% elif q %}
+      · <a href="{{ url_for('index', q=q, source=source, difficulty=difficulty, min_len=min_len, max_len=max_len, sort='relevance', view=view) }}">sort by relevance</a>
+    {% endif %}
+  </p>
 
   {# ---------- switch between the plain table and the topic clusters ---------- #}
   <div class="view-toggle">

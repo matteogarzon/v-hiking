@@ -219,3 +219,23 @@ class TrailRecommender:
             }
             for score, j, top_terms in scored[:top_k]
         ]
+
+    def search(self, query):
+        """Ranked retrieval for a free-text query: VSM with TF-IDF weights and cosine
+        similarity, computed term-at-a-time over the inverted index (score accumulators).
+        Returns [(doc_id, score)] sorted by decreasing score; docs with no query term are left out."""
+        q_tf = Counter(preprocess(query))
+        q_vec = {
+            term: math.log(1.0 + tf) * self.idf[term]
+            for term, tf in q_tf.items()
+            if term in self.idf
+        }
+        norm = math.sqrt(sum(w * w for w in q_vec.values()))
+        if norm == 0:
+            return []
+
+        accum = defaultdict(float)
+        for term, wq in q_vec.items():
+            for doc_id, wd in self.inverted_index.get(term, ()):
+                accum[doc_id] += (wq / norm) * wd
+        return sorted(accum.items(), key=lambda x: x[1], reverse=True)

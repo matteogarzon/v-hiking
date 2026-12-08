@@ -49,7 +49,7 @@ def index():
     # type=float returns None for empty / invalid input
     min_len = request.args.get("min_len", type=float)
     max_len = request.args.get("max_len", type=float)
-    sort = request.args.get("sort", "name")
+    sort = request.args.get("sort", "relevance" if q else "name")
     order = request.args.get("order", "asc")
     page = request.args.get("page", 1, type=int)
     similar = request.args.get("similar", "").strip()
@@ -62,10 +62,8 @@ def index():
 
     # ---- filter ----
     if q:
-        trails = [
-            t for t in trails
-            if q in " ".join(str(t.get(k) or "") for k in ("name", "start", "via", "end", "description")).lower()
-        ]
+        # ranked retrieval: results come back ordered by TF-IDF cosine score
+        trails = [all_trails[doc_id] for doc_id, _ in recommender.search(q)]
     if source:
         trails = [t for t in trails if t.get("source") == source]
     if difficulty:
@@ -86,18 +84,21 @@ def index():
 
 
     # ---- sort (missing values always go last) ----
-    if sort not in SORTABLE:
-        sort = "name" #fallback
+    if sort == "relevance" and not q:
+        sort = "name"  # nothing to rank without a query
+    if sort != "relevance" and sort not in SORTABLE:
+        sort = "name"  # fallback
 
-    def value(t):
-        if sort in NUMERIC:
-            return to_number(t.get(sort))
-        return (t.get(sort) or "").lower() or None
+    if sort != "relevance":  # "relevance" keeps the ranked order from search()
+        def value(t):
+            if sort in NUMERIC:
+                return to_number(t.get(sort))
+            return (t.get(sort) or "").lower() or None
 
-    with_value = [t for t in trails if value(t) is not None]
-    without = [t for t in trails if value(t) is None]
-    with_value.sort(key=value, reverse=(order == "desc"))
-    trails = with_value + without
+        with_value = [t for t in trails if value(t) is not None]
+        without = [t for t in trails if value(t) is None]
+        with_value.sort(key=value, reverse=(order == "desc"))
+        trails = with_value + without
 
     # ---- results clustering (all filtered results, not just one page) ----
     topics = cluster_results(trails, recommender) if view == "topics" else []
