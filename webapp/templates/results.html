@@ -4,34 +4,73 @@
   <meta charset="utf-8">
   <title>v-hiking – Trails</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; color: #222; }
-    form { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-    th, td { padding: .5rem .6rem; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
-    th { background: #f4f4f4; position: sticky; top: 0; }
-    th a { color: inherit; text-decoration: none; }
-    tr:hover td { background: #fafafa; }
-    .num { text-align: right; white-space: nowrap; }
-    .muted { color: #888; font-size: .8rem; }
-    .badge { padding: .1rem .5rem; border-radius: 1rem; font-size: .8rem; }
-    .easy { background: #d8f5d8; } .medium { background: #fff1c2; } .hard { background: #ffd6d6; }
-    .pager { margin-top: 1rem; display: flex; gap: 1rem; }
-    .recs { background: #f8f9fb; border: 1px solid #e1e4e8; border-radius: 8px; padding: .9rem 1rem; margin: 1rem 0; }
+    :root {
+      --text: #1f2328; --muted: #6e7781; --border: #e1e4e8; --bg-soft: #f6f8fa;
+      --accent: #2d7a46; --accent-dark: #1f5a33; --link: #0b57d0; --radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 auto; padding: 2rem; max-width: 1400px; color: var(--text); line-height: 1.45; background: #fff; }
+    h1 { font-size: 1.75rem; margin: 0 0 1rem; color: var(--accent-dark); letter-spacing: -.01em; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* search form */
+    form { display: flex; gap: .5rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center;
+           background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem; }
+    form label { display: flex; align-items: center; gap: .35rem; font-size: .9rem; color: var(--muted); }
+    input, select, button { font: inherit; font-size: .9rem; padding: .4rem .6rem; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; color: var(--text); }
+    input[name="q"] { flex: 1 1 260px; min-width: 200px; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45, 122, 70, .15); }
+    button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; cursor: pointer; padding: .4rem 1rem; }
+    button:hover { background: var(--accent-dark); }
+
+    /* results table */
+    table { border-collapse: collapse; width: 100%; font-size: .9rem; border: 1px solid var(--border); }
+    th, td { padding: .55rem .65rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--bg-soft); position: sticky; top: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); z-index: 1; }
+    th a { color: inherit; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:nth-child(even) td { background: #fcfcfd; }
+    tbody tr:hover td { background: #f1f7f3; }
+    td:first-child a { font-weight: 600; }
+    .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); font-size: .8rem; }
+
+    .badge { display: inline-block; padding: .1rem .55rem; border-radius: 1rem; font-size: .75rem; font-weight: 600; text-transform: capitalize; }
+    .easy { background: #dcf5e1; color: #1a6b32; }
+    .medium { background: #fff1c2; color: #7a5a00; }
+    .hard { background: #ffdcdc; color: #9b1c1c; }
+
+    .pager { margin-top: 1.25rem; display: flex; gap: 1rem; align-items: center; justify-content: center; }
+    .pager a { padding: .35rem .8rem; border: 1px solid var(--border); border-radius: 6px; }
+    .pager a:hover { background: var(--bg-soft); text-decoration: none; }
+
+    /* recommendations */
+    .recs { background: var(--bg-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; margin: 1rem 0; }
     .recs h2 { font-size: 1rem; margin: 0 0 .25rem; }
-    .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .6rem; margin-top: .6rem; }
-    .rec-card { background: #fff; border: 1px solid #e1e4e8; border-radius: 6px; padding: .6rem .75rem; font-size: .85rem; }
-    .rec-card a { font-weight: 600; text-decoration: none; color: #0b57d0; }
-    .rec-card a:hover { text-decoration: underline; }
-    .btn-sim { font-size: .78rem; color: #0b57d0; text-decoration: none; white-space: nowrap; }
-    .btn-sim:hover { text-decoration: underline; }
-    .view-toggle { margin: .25rem 0 1rem; font-size: .9rem; }
-    .view-toggle a, .view-toggle strong { margin-right: .75rem; }
-    details.topic { border: 1px solid #e1e4e8; border-radius: 8px; margin: .6rem 0; padding: .4rem .8rem; }
-    details.topic summary { cursor: pointer; padding: .3rem 0; font-size: 1rem; }
+    .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .7rem; margin-top: .7rem; }
+    .rec-card { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: .65rem .8rem; font-size: .85rem; transition: box-shadow .15s, transform .15s; }
+    .rec-card:hover { box-shadow: 0 3px 10px rgba(0, 0, 0, .07); transform: translateY(-1px); }
+    .rec-card a { font-weight: 600; }
+    .btn-sim { font-size: .78rem; white-space: nowrap; padding: .15rem .5rem; border: 1px solid var(--border); border-radius: 1rem; }
+    .btn-sim:hover { background: var(--bg-soft); text-decoration: none; }
+
+    /* view switch */
+    .view-toggle { margin: .25rem 0 1rem; font-size: .9rem; display: flex; align-items: center; gap: .4rem; color: var(--muted); }
+    .view-toggle a, .view-toggle strong { padding: .25rem .7rem; border-radius: 1rem; border: 1px solid var(--border); }
+    .view-toggle strong { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .view-toggle a:hover { background: var(--bg-soft); text-decoration: none; }
+
+    /* topic clusters */
+    details.topic { border: 1px solid var(--border); border-radius: var(--radius); margin: .7rem 0; padding: .4rem .9rem; }
+    details.topic[open] { padding-bottom: .9rem; }
+    details.topic summary { cursor: pointer; padding: .35rem 0; font-size: 1rem; }
+    details.topic summary:hover strong { color: var(--accent); }
+    details.topic table { margin-top: .5rem; }
   </style>
 </head>
 <body>
-  <h1>Hiking trails</h1>
+  <h1>V-Hiking</h1>
 
   <form method="get">
     <input name="q" value="{{ q }}" placeholder="Search name, places, description…">
