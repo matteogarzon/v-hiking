@@ -1,0 +1,29 @@
+webapp/templates/results.html
+  h_ba187978f4860d 73
+  s_25728bb1fcc269::t_d06b801a06d28f 7-27,29-49,51-69
+  s_25728bb1fcc269::t_c7785812ccc798 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "775f62cadbc1b6bb1ee080d3519913333796ef98",
+  "prompts": {},
+  "humans": {
+    "h_01664ee77b6dba": {
+      "author": "Matteo Garzon <76822392+matteogarzon@users.noreply.github.com>"
+    },
+    "h_ba187978f4860d": {
+      "author": "zearu-aku <massimattegg@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_25728bb1fcc269": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce7801be-9f6f-436c-8353-0605ada85372",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "zearu-aku <massimattegg@gmail.com>"
+    }
+  }
+}
