@@ -19,14 +19,15 @@ Every trail is stored with the same fields: `url, source, name, start, via, end,
 
 ## Installation
 
-Requires Python 3.10+.
+Requires [conda](https://docs.conda.io) (as described in the course slides). The conda environment replaces `venv`: it is already an isolated environment, so no extra virtual environment is needed.
 
 ```bash
 git clone https://github.com/matteogarzon/v-hiking.git
 cd v-hiking
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+conda create -n scrapyenv            # only the first time
+conda activate scrapyenv
+conda install -c conda-forge python=3.12 scrapy
+pip install -r requirements.txt      # remaining dependencies (Flask)
 ```
 
 ## 1. Crawl the data
